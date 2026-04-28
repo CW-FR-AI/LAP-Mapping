@@ -1,0 +1,435 @@
+import React, { useState, useMemo } from 'react';
+
+// Tight peer set: lifestyle apothecary tier only
+const PEERS = [
+  { name: 'L:A Bruket', country: 'SE', isTarget: true, ownership: 'sale-process',
+    certs: 5, breadth: 6, asia: 4, price: 20,
+    revenue: '€11.1m (2025)', owner: 'EXCP 51% / Founders + Mgmt ~9%',
+    acquirer: 'Sale process — Project Spruce',
+    edge: 'Only peer combining apothecary lifestyle breadth with full multi-cert sustainability stack (B Corp + COSMOS Natural + FSC + Vegan + Made in SE).' },
+
+  { name: 'Aesop', country: 'AU', ownership: 'acquired',
+    certs: 1, breadth: 5, asia: 5, price: 26,
+    revenue: 'US$537m (FY22 pre-deal)', owner: "L'Oréal Luxe",
+    acquirer: "L'Oréal Luxe — Apr 2023, $2.5bn (~4.6x revenue)",
+    edge: 'The reference apothecary lifestyle brand. Dominant Asia retail. No third-party certifications.' },
+
+  { name: 'Officine Buly', country: 'FR', ownership: 'acquired',
+    certs: 1, breadth: 5, asia: 4, price: 36,
+    revenue: 'Not disclosed', owner: 'LVMH',
+    acquirer: 'LVMH — Oct 2021, undisclosed',
+    edge: 'Heritage 1803 apothecary, lifestyle breadth, light naturalness. Premium-end pricing tier.' },
+
+  { name: 'Diptyque', country: 'FR', ownership: 'acquired',
+    certs: 0, breadth: 4, asia: 4, price: 14,
+    revenue: 'Not disclosed (~€300m+ est., not confirmed)', owner: 'Manzanita Capital',
+    acquirer: 'Manzanita Capital — majority since 2005',
+    edge: 'Fragrance + home + body. No naturalness positioning.' },
+
+  { name: 'Byredo', country: 'SE', ownership: 'acquired',
+    certs: 0, breadth: 4, asia: 4, price: 24,
+    revenue: '€119m (FY21 pre-deal)', owner: 'Puig',
+    acquirer: 'Puig — May 2022, EV >€1bn (~9x revenue)',
+    edge: 'Modern luxury fragrance, Nordic-origin (Stockholm), no naturalness narrative.' },
+
+  { name: 'Le Labo', country: 'US', ownership: 'acquired',
+    certs: 1, breadth: 3, asia: 4, price: 20,
+    revenue: 'Not disclosed (within ELC fragrance segment)', owner: 'Estée Lauder',
+    acquirer: 'Estée Lauder — since 2014',
+    edge: 'Niche fragrance + body + home. Artisanal claim, no third-party cert.' },
+
+  { name: 'Susanne Kaufmann', country: 'AT', ownership: 'acquired',
+    certs: 2, breadth: 3, asia: 2, price: 16,
+    revenue: 'Not found (private)', owner: 'Manzanita Capital',
+    acquirer: 'Manzanita Capital — majority 2018',
+    edge: 'Bregenzerwald spa heritage. Premium positioning, narrower lifestyle breadth.' },
+
+  { name: 'Frama', country: 'DK', ownership: 'founder',
+    certs: 1, breadth: 4, asia: 1, price: 22,
+    revenue: 'Not found (private)', owner: 'Founder-controlled (Niels Strøyer Christophersen)',
+    acquirer: '—',
+    edge: 'Copenhagen design lifestyle, apothecary + furniture. Asia-light, low cert density.' },
+
+  { name: 'Skandinavisk', country: 'DK', ownership: 'founder',
+    certs: 2, breadth: 3, asia: 1, price: 7,
+    revenue: 'Not found (private)', owner: 'Founder-controlled (Russell family)',
+    acquirer: '—',
+    edge: 'Vegan + FSC + recyclable. Lifestyle home + body + fragrance. Mass-accessible price tier.' },
+
+  { name: 'Sangre de Fruta', country: 'CA', ownership: 'founder',
+    certs: 2, breadth: 2, asia: 0, price: 13,
+    revenue: 'Not found', owner: 'Founder-controlled (Allison Audrey Weldon)',
+    acquirer: '—',
+    edge: 'Botanical luxury apothecary, narrow category play.' },
+
+  { name: 'Codage Paris', country: 'FR', ownership: 'founder',
+    certs: 2, breadth: 2, asia: 1, price: 75,
+    revenue: 'Not found (private)', owner: 'Founder-controlled',
+    acquirer: '—',
+    edge: 'Lab-led clean, made-to-measure positioning. Skincare-narrow.' },
+];
+
+const VIEWS = {
+  positioning: {
+    label: 'Positioning advantage within the apothecary tier',
+    short: 'Sustainability × Breadth',
+    description: 'Within the tight lifestyle apothecary peer set, L:A Bruket is the single brand combining the multi-cert sustainability stack with full lifestyle category breadth (body, face, hair, lips, home, fragrance from Jan 2026). The major acquired peers — Aesop, Buly, Le Labo, Diptyque, Byredo — all under-index on certifications.',
+    xKey: 'certs', xLabel: 'Sustainability credentials density (count of bona-fide certs)', xMax: 5,
+    yKey: 'breadth', yLabel: 'Lifestyle categories played', yMax: 6,
+    quadrants: { tr: 'Credentialed lifestyle', tl: 'Credentialed but narrow', br: 'Broad but uncertified', bl: 'Niche / single category' },
+    insight: 'L:A Bruket sits alone in the top-right within its true comp set — the only brand that strategics will see as both apothecary lifestyle AND credentialed.',
+  },
+  proya: {
+    label: 'Proya equity story — Asia footprint × Sustainability',
+    short: 'Asia × Sustainability',
+    description: 'Calibrated for Proya Cosmetics. Within the apothecary tier, L:A Bruket is the only brand that brings Asian retail traction (29% revenue, Shinsegae S. Korea, China Q2 2026 relaunch) AND a credentialed European natural narrative — exactly the combination Proya cannot internally build across PROYA, TIMAGE, hapsode and OFF&RELAX.',
+    xKey: 'asia', xLabel: 'Asia footprint maturity (revenue share + retail density, 0–5)', xMax: 5,
+    yKey: 'certs', yLabel: 'Sustainability credentials density', yMax: 5,
+    quadrants: { tr: 'Proya target zone — only L:A Bruket', tl: 'Credentialed, Asia-light', br: 'Asia-deep, uncredentialed', bl: 'Sub-scale on both' },
+    insight: 'Asia-light apothecary peers (Frama, Sangre de Fruta, Codage, Susanne Kaufmann) lack the cert stack. Asia-mature peers (Aesop, Buly, Le Labo, Diptyque, Byredo) lack credentials. L:A Bruket is alone in the Proya target zone.',
+  },
+  pricing: {
+    label: 'Accessibility & TAM — Pricing × Sustainability',
+    short: 'Price × Sustainability',
+    description: 'L:A Bruket sits at a mid-tier €20/100ml hand wash — accessible vs Buly (€36) and Byredo (€24) but premium vs Skandinavisk (€7). Combined with the cert density, this opens a broader addressable consumer than the ultra-premium fragrance houses.',
+    xKey: 'price', xLabel: 'Hand wash retail price (€/100ml, normalized)', xMax: 80,
+    yKey: 'certs', yLabel: 'Sustainability credentials density', yMax: 5,
+    quadrants: { tr: 'Premium-priced + credentialed', tl: 'Credentialed + accessible', br: 'Premium price, weak credentials', bl: 'Accessible + low cert' },
+    insight: 'L:A Bruket sits above the apothecary tier on credentials, at an accessible mid-premium price — wider TAM than Buly, Byredo, Codage at the high end.',
+  },
+};
+
+export default function SpruceMappingTier() {
+  const [activeView, setActiveView] = useState('positioning');
+  const [hoveredPeer, setHoveredPeer] = useState(null);
+  const [pinnedPeer, setPinnedPeer] = useState(null);
+  const [filterOwnership, setFilterOwnership] = useState(null); // 'acquired' | 'founder' | null
+
+  const view = VIEWS[activeView];
+  const W = 760, H = 580;
+  const M = { top: 60, right: 50, bottom: 80, left: 100 };
+  const plotW = W - M.left - M.right;
+  const plotH = H - M.top - M.bottom;
+
+  const xScale = (v) => M.left + (v / view.xMax) * plotW;
+  const yScale = (v) => M.top + plotH - (v / view.yMax) * plotH;
+
+  // Position with jitter for overlapping
+  const positionedPeers = useMemo(() => {
+    const groups = {};
+    PEERS.forEach(p => {
+      const key = `${p[view.xKey]}_${p[view.yKey]}`;
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(p);
+    });
+    const result = [];
+    Object.values(groups).forEach(group => {
+      group.forEach((p, i) => {
+        const offset = group.length > 1 ? (i - (group.length - 1) / 2) * 18 : 0;
+        result.push({ ...p, _offsetX: offset });
+      });
+    });
+    return result;
+  }, [activeView]);
+
+  const displayPeer = pinnedPeer || hoveredPeer;
+
+  return (
+    <div style={{ fontFamily: 'Georgia, "Times New Roman", serif', padding: '28px', background: '#f5f3ee', minHeight: '100vh', color: '#1c1917' }}>
+      {/* Header */}
+      <div style={{ marginBottom: '20px', borderBottom: '2px solid #1c1917', paddingBottom: '18px' }}>
+        <div style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '2.5px', color: '#78716c', marginBottom: '6px', fontFamily: 'system-ui, sans-serif', fontWeight: 600 }}>
+          Project Spruce  ·  Clearwater International  ·  Confidential
+        </div>
+        <h1 style={{ fontSize: '26px', fontWeight: 400, fontStyle: 'italic', color: '#1c1917', margin: '0 0 6px 0', letterSpacing: '-0.3px' }}>
+          L:A Bruket within the lifestyle apothecary tier
+        </h1>
+        <div style={{ fontSize: '12px', color: '#57534e', fontFamily: 'system-ui, sans-serif' }}>
+          11 peers · 6 acquired by strategics / PE · 4 founder-controlled · 3 mapping perspectives
+        </div>
+      </div>
+
+      {/* View selector */}
+      <div style={{ display: 'flex', gap: '10px', marginBottom: '16px', flexWrap: 'wrap', alignItems: 'center' }}>
+        {Object.entries(VIEWS).map(([key, v]) => (
+          <button
+            key={key}
+            onClick={() => { setActiveView(key); setPinnedPeer(null); }}
+            style={{
+              padding: '11px 18px',
+              border: activeView === key ? '1.5px solid #1c1917' : '1px solid #d6d3d1',
+              background: activeView === key ? '#1c1917' : 'transparent',
+              color: activeView === key ? '#f5f3ee' : '#1c1917',
+              fontSize: '11px',
+              fontWeight: 600,
+              cursor: 'pointer',
+              letterSpacing: '0.8px',
+              textTransform: 'uppercase',
+              fontFamily: 'system-ui, sans-serif',
+              transition: 'all 0.18s',
+            }}
+          >
+            {v.short}
+          </button>
+        ))}
+        <div style={{ flex: 1 }} />
+        <div style={{ display: 'flex', gap: '6px' }}>
+          <button
+            onClick={() => setFilterOwnership(filterOwnership === 'acquired' ? null : 'acquired')}
+            style={{
+              padding: '8px 12px',
+              border: filterOwnership === 'acquired' ? '1.5px solid #1c1917' : '1px solid #d6d3d1',
+              background: filterOwnership === 'acquired' ? '#1c1917' : 'transparent',
+              color: filterOwnership === 'acquired' ? '#f5f3ee' : '#44403c',
+              fontSize: '10px',
+              fontWeight: 500,
+              cursor: 'pointer',
+              fontFamily: 'system-ui, sans-serif',
+              letterSpacing: '0.5px',
+            }}
+          >
+            ● Acquired peers only
+          </button>
+          <button
+            onClick={() => setFilterOwnership(filterOwnership === 'founder' ? null : 'founder')}
+            style={{
+              padding: '8px 12px',
+              border: filterOwnership === 'founder' ? '1.5px solid #1c1917' : '1px solid #d6d3d1',
+              background: filterOwnership === 'founder' ? '#1c1917' : 'transparent',
+              color: filterOwnership === 'founder' ? '#f5f3ee' : '#44403c',
+              fontSize: '10px',
+              fontWeight: 500,
+              cursor: 'pointer',
+              fontFamily: 'system-ui, sans-serif',
+              letterSpacing: '0.5px',
+            }}
+          >
+            ○ Founder-controlled only
+          </button>
+        </div>
+      </div>
+
+      {/* View description */}
+      <div style={{ background: '#fefcf7', borderLeft: '3px solid #991b1b', padding: '14px 20px', marginBottom: '20px', fontSize: '13px', color: '#1c1917', lineHeight: 1.65, fontStyle: 'italic' }}>
+        <div style={{ fontWeight: 600, color: '#991b1b', marginBottom: '6px', fontStyle: 'normal', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '1px', fontFamily: 'system-ui, sans-serif' }}>
+          {view.label}
+        </div>
+        {view.description}
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 320px', gap: '24px' }}>
+        {/* Chart */}
+        <div style={{ background: '#fefcf7', border: '1px solid #d6d3d1', padding: '14px' }}>
+          <svg width={W} height={H} style={{ display: 'block', margin: '0 auto' }}>
+            {/* Quadrant backgrounds */}
+            <rect x={M.left} y={M.top} width={plotW/2} height={plotH/2} fill="#f5f3ee" />
+            <rect x={M.left + plotW/2} y={M.top} width={plotW/2} height={plotH/2} fill="#fef3c7" opacity="0.55" />
+            <rect x={M.left} y={M.top + plotH/2} width={plotW/2} height={plotH/2} fill="#fefcf7" />
+            <rect x={M.left + plotW/2} y={M.top + plotH/2} width={plotW/2} height={plotH/2} fill="#f5f3ee" />
+
+            {/* Quadrant labels */}
+            <text x={M.left + plotW - 14} y={M.top + 22} fontSize="10" fontWeight="700" fill="#92400e" letterSpacing="1.2" textAnchor="end" style={{ fontFamily: 'system-ui, sans-serif' }}>
+              {view.quadrants.tr.toUpperCase()}
+            </text>
+            <text x={M.left + 14} y={M.top + 22} fontSize="10" fontWeight="600" fill="#78716c" letterSpacing="1.2" style={{ fontFamily: 'system-ui, sans-serif' }}>
+              {view.quadrants.tl.toUpperCase()}
+            </text>
+            <text x={M.left + plotW - 14} y={M.top + plotH - 12} fontSize="10" fontWeight="600" fill="#78716c" letterSpacing="1.2" textAnchor="end" style={{ fontFamily: 'system-ui, sans-serif' }}>
+              {view.quadrants.br.toUpperCase()}
+            </text>
+            <text x={M.left + 14} y={M.top + plotH - 12} fontSize="10" fontWeight="500" fill="#a8a29e" letterSpacing="1.2" style={{ fontFamily: 'system-ui, sans-serif' }}>
+              {view.quadrants.bl.toUpperCase()}
+            </text>
+
+            {/* Quadrant divider lines */}
+            <line x1={M.left + plotW/2} y1={M.top} x2={M.left + plotW/2} y2={M.top + plotH} stroke="#a8a29e" strokeDasharray="2 4" strokeWidth="1" />
+            <line x1={M.left} y1={M.top + plotH/2} x2={M.left + plotW} y2={M.top + plotH/2} stroke="#a8a29e" strokeDasharray="2 4" strokeWidth="1" />
+
+            {/* Frame */}
+            <rect x={M.left} y={M.top} width={plotW} height={plotH} fill="none" stroke="#1c1917" strokeWidth="1.5" />
+
+            {/* X-axis ticks */}
+            {Array.from({length: 6}, (_, i) => {
+              const v = (view.xMax / 5) * i;
+              return (
+                <g key={`x${i}`}>
+                  <line x1={xScale(v)} y1={M.top + plotH} x2={xScale(v)} y2={M.top + plotH + 6} stroke="#1c1917" />
+                  <text x={xScale(v)} y={M.top + plotH + 22} fontSize="10" fill="#44403c" textAnchor="middle" style={{ fontFamily: 'system-ui, sans-serif' }}>
+                    {view.xMax > 10 ? `€${Math.round(v)}` : v.toFixed(0)}
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* Y-axis ticks */}
+            {Array.from({length: view.yMax + 1}, (_, i) => (
+              <g key={`y${i}`}>
+                <line x1={M.left - 6} y1={yScale(i)} x2={M.left} y2={yScale(i)} stroke="#1c1917" />
+                <text x={M.left - 12} y={yScale(i) + 4} fontSize="10" fill="#44403c" textAnchor="end" style={{ fontFamily: 'system-ui, sans-serif' }}>{i}</text>
+              </g>
+            ))}
+
+            {/* Axis labels */}
+            <text x={M.left + plotW/2} y={H - 22} fontSize="11" fontWeight="600" fill="#1c1917" textAnchor="middle" style={{ fontFamily: 'system-ui, sans-serif', letterSpacing: '0.3px' }}>
+              {view.xLabel}  →
+            </text>
+            <text transform={`rotate(-90, 32, ${M.top + plotH/2})`} x={32} y={M.top + plotH/2} fontSize="11" fontWeight="600" fill="#1c1917" textAnchor="middle" style={{ fontFamily: 'system-ui, sans-serif', letterSpacing: '0.3px' }}>
+              ↑  {view.yLabel}
+            </text>
+
+            {/* Points */}
+            {positionedPeers.map(peer => {
+              const isFiltered = filterOwnership && peer.ownership !== filterOwnership && !peer.isTarget;
+              const isHighlighted = displayPeer?.name === peer.name;
+              const cx = xScale(peer[view.xKey]) + peer._offsetX;
+              const cy = yScale(peer[view.yKey]);
+
+              if (peer.isTarget) {
+                return (
+                  <g key={peer.name} style={{ cursor: 'pointer' }}
+                     onMouseEnter={() => setHoveredPeer(peer)}
+                     onMouseLeave={() => setHoveredPeer(null)}
+                     onClick={() => setPinnedPeer(pinnedPeer?.name === peer.name ? null : peer)}>
+                    <circle cx={cx} cy={cy} r="30" fill="#991b1b" opacity="0.10" />
+                    <circle cx={cx} cy={cy} r="20" fill="#991b1b" opacity="0.20" />
+                    <circle cx={cx} cy={cy} r="13" fill="#991b1b" stroke="#fefcf7" strokeWidth="3" />
+                    <text x={cx} y={cy - 33} fontSize="12" fontWeight="700" fill="#991b1b" textAnchor="middle" letterSpacing="1.2" style={{ fontFamily: 'system-ui, sans-serif' }}>
+                      L:A BRUKET
+                    </text>
+                  </g>
+                );
+              }
+
+              // Acquired peers = filled dark circle, founder = outlined
+              const isAcquired = peer.ownership === 'acquired';
+              const radius = isHighlighted ? 11 : 8;
+
+              return (
+                <g key={peer.name} style={{ cursor: 'pointer', opacity: isFiltered ? 0.13 : 1, transition: 'opacity 0.2s' }}
+                   onMouseEnter={() => setHoveredPeer(peer)}
+                   onMouseLeave={() => setHoveredPeer(null)}
+                   onClick={() => setPinnedPeer(pinnedPeer?.name === peer.name ? null : peer)}>
+                  <circle cx={cx} cy={cy} r={radius}
+                          fill={isAcquired ? '#1c1917' : 'none'}
+                          stroke={isHighlighted ? '#991b1b' : '#1c1917'}
+                          strokeWidth={isHighlighted ? 2.5 : 1.5}
+                          opacity={0.94} />
+                  <text x={cx + radius + 5} y={cy + 4} fontSize="10" fontWeight="500" fill="#1c1917" style={{ fontFamily: 'system-ui, sans-serif' }}>
+                    {peer.name}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+
+          {/* Legend */}
+          <div style={{ display: 'flex', gap: '20px', alignItems: 'center', marginTop: '12px', padding: '12px 8px 4px', borderTop: '1px solid #e7e5e4', fontSize: '11px', fontFamily: 'system-ui, sans-serif', color: '#44403c' }}>
+            <div style={{ fontSize: '10px', fontWeight: 600, color: '#78716c', textTransform: 'uppercase', letterSpacing: '1.2px' }}>
+              Legend:
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <svg width="14" height="14"><circle cx="7" cy="7" r="6" fill="#1c1917" /></svg>
+              Acquired (strategic / PE)
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <svg width="14" height="14"><circle cx="7" cy="7" r="6" fill="none" stroke="#1c1917" strokeWidth="1.5" /></svg>
+              Founder-controlled
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <svg width="14" height="14"><circle cx="7" cy="7" r="6" fill="#991b1b" /></svg>
+              <strong>L:A Bruket</strong>
+            </div>
+          </div>
+        </div>
+
+        {/* Detail panel */}
+        <div style={{ background: '#fefcf7', border: '1px solid #d6d3d1', padding: '20px', height: 'fit-content', position: 'sticky', top: '20px' }}>
+          {displayPeer ? (
+            <div>
+              <div style={{ fontSize: '9px', textTransform: 'uppercase', letterSpacing: '1.8px', color: '#78716c', marginBottom: '6px', fontFamily: 'system-ui, sans-serif', fontWeight: 600 }}>
+                {pinnedPeer ? '◉ Pinned peer' : 'Hover'}
+              </div>
+              <div style={{ fontSize: '21px', fontWeight: 400, fontStyle: 'italic', color: displayPeer.isTarget ? '#991b1b' : '#1c1917', marginBottom: '4px' }}>
+                {displayPeer.name}
+              </div>
+              <div style={{ fontSize: '11px', color: '#78716c', marginBottom: '14px', fontFamily: 'system-ui, sans-serif' }}>
+                {displayPeer.country}  ·  {displayPeer.ownership === 'acquired' ? 'Acquired' : displayPeer.ownership === 'sale-process' ? 'In sale process' : 'Founder-controlled'}
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', fontSize: '11px', marginBottom: '16px', fontFamily: 'system-ui, sans-serif' }}>
+                <div style={{ padding: '8px 10px', background: '#f5f3ee' }}>
+                  <div style={{ color: '#78716c', marginBottom: '3px', fontSize: '9px', textTransform: 'uppercase', letterSpacing: '0.8px' }}>{view.xLabel.split('(')[0].trim()}</div>
+                  <div style={{ fontWeight: 700, color: '#1c1917', fontSize: '15px' }}>
+                    {displayPeer[view.xKey]}{view.xMax > 10 ? '€' : ''}
+                  </div>
+                </div>
+                <div style={{ padding: '8px 10px', background: '#f5f3ee' }}>
+                  <div style={{ color: '#78716c', marginBottom: '3px', fontSize: '9px', textTransform: 'uppercase', letterSpacing: '0.8px' }}>{view.yLabel.split('(')[0].trim()}</div>
+                  <div style={{ fontWeight: 700, color: '#1c1917', fontSize: '15px' }}>{displayPeer[view.yKey]}</div>
+                </div>
+              </div>
+
+              <div style={{ borderTop: '1px solid #e7e5e4', paddingTop: '14px', fontSize: '11px', fontFamily: 'system-ui, sans-serif' }}>
+                <div style={{ marginBottom: '12px' }}>
+                  <div style={{ color: '#78716c', marginBottom: '3px', fontSize: '9px', textTransform: 'uppercase', letterSpacing: '0.8px' }}>Latest revenue</div>
+                  <div style={{ color: '#1c1917' }}>{displayPeer.revenue}</div>
+                </div>
+                <div style={{ marginBottom: '12px' }}>
+                  <div style={{ color: '#78716c', marginBottom: '3px', fontSize: '9px', textTransform: 'uppercase', letterSpacing: '0.8px' }}>Owner</div>
+                  <div style={{ color: '#1c1917' }}>{displayPeer.owner}</div>
+                </div>
+                <div style={{ marginBottom: '12px' }}>
+                  <div style={{ color: '#78716c', marginBottom: '3px', fontSize: '9px', textTransform: 'uppercase', letterSpacing: '0.8px' }}>M&A precedent</div>
+                  <div style={{ color: '#1c1917', lineHeight: 1.5, fontWeight: displayPeer.ownership === 'acquired' ? 500 : 400 }}>{displayPeer.acquirer}</div>
+                </div>
+                <div>
+                  <div style={{ color: '#78716c', marginBottom: '3px', fontSize: '9px', textTransform: 'uppercase', letterSpacing: '0.8px' }}>Read</div>
+                  <div style={{ color: '#1c1917', lineHeight: 1.55 }}>{displayPeer.edge}</div>
+                </div>
+              </div>
+
+              {pinnedPeer && (
+                <button onClick={() => setPinnedPeer(null)}
+                        style={{ marginTop: '16px', width: '100%', padding: '8px', border: '1px solid #d6d3d1', background: '#f5f3ee', cursor: 'pointer', fontSize: '11px', color: '#57534e', fontFamily: 'system-ui, sans-serif', letterSpacing: '0.5px' }}>
+                  Unpin
+                </button>
+              )}
+            </div>
+          ) : (
+            <div style={{ fontFamily: 'system-ui, sans-serif' }}>
+              <div style={{ fontSize: '9px', textTransform: 'uppercase', letterSpacing: '1.8px', color: '#a8a29e', marginBottom: '12px', fontWeight: 600 }}>
+                Insight
+              </div>
+              <div style={{ fontSize: '12px', color: '#1c1917', lineHeight: 1.65, fontStyle: 'italic', fontFamily: 'Georgia, serif', marginBottom: '20px' }}>
+                "{view.insight}"
+              </div>
+
+              <div style={{ fontSize: '9px', textTransform: 'uppercase', letterSpacing: '1.8px', color: '#a8a29e', marginBottom: '10px', fontWeight: 600 }}>
+                Apothecary tier — M&A precedent
+              </div>
+              <div style={{ fontSize: '11px', color: '#44403c', lineHeight: 1.55 }}>
+                <div style={{ marginBottom: '6px' }}><strong>Aesop</strong> → L'Oréal Apr 2023, $2.5bn</div>
+                <div style={{ marginBottom: '6px' }}><strong>Buly</strong> → LVMH Oct 2021</div>
+                <div style={{ marginBottom: '6px' }}><strong>Byredo</strong> → Puig May 2022, EV >€1bn</div>
+                <div style={{ marginBottom: '6px' }}><strong>Le Labo</strong> → ELC since 2014</div>
+                <div style={{ marginBottom: '6px' }}><strong>Diptyque</strong> → Manzanita since 2005</div>
+                <div style={{ marginBottom: '14px' }}><strong>Susanne Kaufmann</strong> → Manzanita 2018</div>
+              </div>
+
+              <div style={{ padding: '14px', background: '#fef2f2', border: '1px solid #fecaca', fontSize: '11px', color: '#991b1b', lineHeight: 1.6 }}>
+                <div style={{ fontWeight: 700, marginBottom: '6px', fontSize: '10px', textTransform: 'uppercase', letterSpacing: '1px' }}>L:A Bruket</div>
+                Six of the ten apothecary peers have been acquired by strategics or PE. L:A Bruket is the only credentialed asset still available.
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Footer */}
+      <div style={{ marginTop: '24px', paddingTop: '14px', borderTop: '1px solid #d6d3d1', fontSize: '10px', color: '#a8a29e', display: 'flex', justifyContent: 'space-between', fontFamily: 'system-ui, sans-serif' }}>
+        <span>Source: Clearwater International peer evidence (apothecary tier subset). Methodology and source URLs in Project Spruce pack §3, §6, §7, §13.</span>
+        <span>Confidential  ·  Project Spruce</span>
+      </div>
+    </div>
+  );
+}
